@@ -1,0 +1,5 @@
+# 构建中间产物与本地测试残留
+*.log
+tools/_*.cjs
+shots/_audit-*.png
+shots/_font-*.png

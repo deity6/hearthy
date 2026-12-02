@@ -4,9 +4,9 @@
 
 [中文](#中文) · [English](#english)
 
-**在线试玩 / Play online：**
-[lanternfall.dohub.tech](https://lanternfall.dohub.tech/) 
-[hearthy.pages.dev](https://hearthy.pages.dev/)
+**▶ 在线试玩 / Play online：[lanternfall.dohub.tech](https://lanternfall.dohub.tech/) · [hearthy.pages.dev](https://hearthy.pages.dev/)**
+
+**⬇ 下载单文件 / Download：[index.html](https://github.com/deity6/hearthy/releases/latest/download/index.html)** · 1.7 MB · 双击即玩 / double-click to play
 
 ![Lanternfall](assets/title.jpg)
 

@@ -4,7 +4,9 @@
 
 [中文](#中文) · [English](#english)
 
-**▶ 在线试玩 / Play online：[lanternfall.dohub.tech](https://lanternfall.dohub.tech/) · [hearthy.pages.dev](https://hearthy.pages.dev/)**
+**在线试玩 / Play online：**
+[lanternfall.dohub.tech](https://lanternfall.dohub.tech/) 
+[hearthy.pages.dev](https://hearthy.pages.dev/)
 
 ![Lanternfall](assets/title.jpg)
 

@@ -4,14 +4,11 @@
 
 [中文](#中文) · [English](#english)
 
+**▶ 在线试玩 / Play online：[lanternfall.dohub.tech](https://lanternfall.dohub.tech/) · [hearthy.pages.dev](https://hearthy.pages.dev/)**
+
 ![Lanternfall](assets/title.jpg)
 
 ![黄昏](assets/hero-dusk.jpg)
-
-**在线试玩 / Play online**
-
-- https://lanternfall.dohub.tech/
-- https://hearthy.pages.dev/
 
 ## 关于名字 / About the name
 
@@ -90,9 +87,15 @@
 
 ![冷暖对比](assets/cool-warm.jpg)
 
-## 这个仓库也是一份「模型能力测试包」
+## 工程方案与制作流程
 
-`PROMPT.md` 是一份**可执行、可打分**的工程任务书：规格 + 7 个里程碑 + 41 条踩过的坑 + 11 项量化验收，可以整份喂给任何代码模型，用来比较它们在长程任务里的表现。`refer/` 是八篇画风反推笔记（相机、分辨率分层、光照与冷暖、后处理、精灵与风、像素 UI、程序化音频、手感），格式统一为「现象 → 根因 → 修法 → 验收」。
+这个 demo 不是"先写代码再补文档"做出来的，而是**先有执行方案，再按阶段施工**。
+
+- **[`PROMPT.md`](PROMPT.md)** —— 一份标准的长程任务计划书：目标与交付物 → 边界与硬约束 → 画面/玩法/音频规格 → 七个里程碑与阶段验收 → 41 条已踩过的坑 → 11 项量化验收表 → 工作方式与典型失败模式。它是这个项目真正的施工图，写到"能量化就不靠眼睛"的程度。
+- **[`refer/`](refer/)** —— 八篇技术笔记：相机与构图、分辨率分层、光照与冷暖、后处理链、精灵与植被的风、像素 UI、程序化音频、手感。每篇格式统一为「现象 → 原因 → 做法 → 验收」，数值全部取自这份实现。
+- **[`docs/emberwick-analysis.md`](docs/emberwick-analysis.md)** —— 对参考作品的工程分析。
+
+这套流程（任务书定死边界 → 里程碑逐个交付 → 每步留可量化验收 → 最后全量回归）适用于任何规模的 AI 辅助项目：**它的价值不在某一帧画面，而在于"怎么把一个大目标拆成可验收的台阶"**。仓库里的 `index.html` 就是这套流程跑出来的结果。
 
 本仓库的 `index.html` 就是这份任务书的参考答案。
 
@@ -148,11 +151,15 @@
 
 Pipeline: `shadows → HDR scene → sprite layer (3×3 texel blocks) → volumetric → CoC/DoF → bloom → 3D LUT → vignette/grain/CA`.
 
-## This repo doubles as a model-evaluation kit
+## How it was built
 
-`PROMPT.md` is an executable, gradeable engineering brief: spec, seven milestones, 41 documented pitfalls and 11 quantitative acceptance checks. Feed it whole to any coding model to compare long-horizon capability. `refer/` holds eight art-direction reverse-engineering notes (camera, resolution layering, lighting and colour, post-processing, sprites and wind, pixel UI, procedural audio, game feel).
+This demo wasn't "code first, docs later" — it started as **a plan, then got built in stages**.
 
-The shipped `index.html` is the reference answer.
+- **[`PROMPT.md`](PROMPT.md)** — a long-horizon task plan: goals and deliverables → boundaries and hard constraints → art/gameplay/audio specs → seven milestones with stage acceptance → 41 documented pitfalls → 11 quantitative acceptance checks → working method and typical failure modes. It is the real blueprint for this project, written down to the level of *"if it can be measured, don't judge it by eye."*
+- **[`refer/`](refer/)** — eight technical notes: camera and framing, resolution layering, lighting and colour, the post-processing chain, sprites and wind, pixel UI, procedural audio, game feel. Each follows the same shape — *symptom → cause → fix → acceptance* — and every number is taken from this implementation.
+- **[`docs/emberwick-analysis.md`](docs/emberwick-analysis.md)** — an engineering analysis of the reference project.
+
+The method itself — *fix the boundaries in a brief, deliver milestone by milestone, leave a measurable acceptance check at every step, run a full regression at the end* — carries over to AI-assisted projects of any size. **Its value isn't any single frame; it's how a large goal gets cut into steps you can actually accept or reject.** The `index.html` in this repo is what that process produced.
 
 ## Credits
 

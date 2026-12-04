@@ -380,6 +380,362 @@ window.addEventListener('unhandledrejection', (ev) => HD.reportError(ev.reason))
 
 })();
 
+// ==== 01-i18n.js ====
+;(function(){
+// 01-i18n —— 中/英双语。
+// 设计：**用中文原文当 key**（1 张表：中文 → 英文），代码里写 T('采集')。
+// 好处：缺词时自动回落中文，永远不会出现空白；新增文案不需要先在表里登记 key。
+// 存 localStorage 的 key 与逻辑判断用的字面量（如 S.reason === '冷'）一律不翻译。
+const HD = window.HD
+HD.i18n = (() => {
+  const KEY = 'lanternfall.lang.v1'
+  const EN = {
+    // ---- 物品 ----
+    木头: 'Wood',
+    石头: 'Stone',
+    纤维: 'Fiber',
+    浆果: 'Berry',
+    暗影碎片: 'Shadow Shard',
+    浆果炖菜: 'Berry Stew',
+    绷带: 'Bandage',
+    石斧: 'Stone Axe',
+    石镐: 'Stone Pick',
+    木矛: 'Wooden Spear',
+    火把: 'Torch',
+    篝火: 'Campfire',
+    工作台: 'Workbench',
+    台: 'Bench',
+    火: 'Fire',
+    木墙: 'Wooden Wall',
+    木门: 'Wooden Door',
+    床: 'Bed',
+    箱子: 'Chest',
+
+    // ---- 交互动作 ----
+    砍树: 'Chop tree',
+    敲石: 'Mine stone',
+    摘浆果: 'Pick berries',
+    割纤维: 'Cut fiber',
+    割芦苇: 'Cut reeds',
+    捡枯枝: 'Pick up branch',
+    捡石子: 'Pick up pebble',
+    喝水: 'Drink',
+    打开箱子: 'Open chest',
+    添柴: 'Add fuel',
+    点火: 'Light',
+    背包满了: 'Inventory full',
+    背包已满: 'Inventory full',
+    需要木头: 'Needs wood',
+
+    // ---- 场景 / 时间 ----
+    夜: 'Night',
+    黎明: 'Dawn',
+    白昼: 'Daytime',
+    黄昏: 'Dusk',
+    早晨: 'Morning',
+
+    // ---- 生存状态 ----
+    取暖中: 'Warming up',
+    正在变冷: 'Getting cold',
+    '正在变冷 · 靠近篝火': 'Getting cold · get near the fire',
+    '口渴 · 去水边按 F 喝水': 'Thirsty · press F at the water',
+    '饥饿 · 选中浆果按 F 吃': 'Hungry · select berries and press F to eat',
+    渴: 'Thirst',
+    饿: 'Hunger',
+    冷: 'Cold',
+    失温: 'hypothermia',
+    脱水: 'dehydration',
+    饥饿: 'starvation',
+
+    // ---- HUD ----
+    背包: 'Inventory',
+    'Tab 关闭': 'Tab to close',
+    '点两格交换 · 第一行即快捷栏': 'Two clicks swap · row 1 = hotbar',
+    背包已满2: '',
+
+    // ---- 制作 ----
+    制作: 'Craft',
+    材料: 'Materials',
+    材料不足: 'Not enough materials',
+    需要靠近工作台: 'Needs a workbench nearby',
+    需要靠近燃烧的篝火: 'Needs a burning campfire nearby',
+    '需要工作台': 'Needs workbench',
+    '需要燃烧的篝火': 'Needs burning fire',
+    'W/S 选择 · 空格 制作 · 点两下也可制作': 'W/S select · Space craft · or double-click',
+    '工作台 · 制作': 'Workbench · Craft',
+    '■ 工作台   □ 篝火   C 关闭': '■ Workbench   □ Campfire   C close',
+    '取暖、驱散暮影、烹饪；记得添柴': 'Warmth, repels Duskborn, cooking. Keep it fuelled.',
+    '拿在手里照明；也可插在地上（燃烧 5 分钟）': 'Hold for light, or plant it (burns 5 min)',
+    '解锁斧、镐、墙、门、床、箱子等配方': 'Unlocks axe, pick, walls, doors, bed, chest',
+    '恢复 35 生命': 'Restores 35 HP',
+    '砍树快 2.5 倍、产出更多木头': 'Chops 2.5× faster, more wood',
+    '敲石快 3 倍、产出更多石头': 'Mines 3× faster, more stone',
+    '伤害 3.5、攻击距离更远': 'Damage 3.5, longer reach',
+    '网格吸附的木墙；暮影无法穿过': 'Grid-snapped wall. Duskborn cannot pass.',
+    '你走近会自动打开，暮影打不开': 'Opens for you, stays shut for Duskborn',
+    '设为重生点；夜里安全时可以一觉睡到天亮': 'Sets your respawn; sleep through a safe night',
+    '12 格储物': '12 slots',
+    '饱食 +40、口渴 +15、生命 +10': 'Hunger +40, thirst +15, HP +10',
+
+    // ---- 建造 ----
+    不能建在水里: "Can't build in water",
+    地面太陡: 'Ground too steep',
+    这里已经有东西了: 'Something is already here',
+    有树或石头挡着: 'Blocked by a tree or rock',
+    太远了: 'Too far',
+    会把自己卡住: 'You would trap yourself',
+    箱子里还有东西: 'The chest still has items',
+    '拆除了 {0}，返还 {1}': 'Removed {0}, refunded {1}',
+    '先在快捷栏选中可放置的物品（墙/门/篝火/火把…），再按 B；建造模式下 X 拆除': 'Select a placeable item in the hotbar first (wall/door/campfire/torch…), then press B. In build mode X removes.',
+    手里没有可放置的物品: 'Nothing placeable in hand',
+    一支火把燃尽了: 'A torch burned out',
+    '建造：{0}': 'Building: {0}',
+    可以放置: 'Can place',
+    'F 放置 · X 拆除 · B 退出': 'F place · X remove · B exit',
+    '睡到天亮（并设为重生点）': 'Sleep until morning (and set respawn)',
+    设为重生点: 'Set respawn',
+    重生点已设在这张床: 'Respawn set to this bed',
+    '附近有暮影，睡不着': 'Duskborn nearby — cannot sleep',
+
+    // ---- 生存 ----
+    被暮影击倒: 'Slain by the Duskborn',
+    '死于{0}': 'Died of {0}',
+    '喝了几口水  口渴 +35': 'You drank. Thirst +35',
+    在床边醒来: 'You wake at your bed',
+    在出生篝火旁醒来: 'You wake by the campfire',
+    拾回遗物: 'Relics recovered',
+    '第 {0} 天 · {1}': 'Day {0} · {1}',
+    '第 {0} 天 · 早晨': 'Day {0} · morning',
+    你倒下了: 'You went down',
+    '{0} · 失去一半资源（遗物袋留在原地）': '{0} · half your resources dropped (a relic bag stays where you fell)',
+    '{0} 秒后{1}醒来': 'Wake in {0}s {1}',
+    在床边: 'at your bed',
+    在出生篝火旁: 'by the campfire',
+
+    // ---- 生物 ----
+    '灯尾兔：会主动跟在你身后走一段（5–9 s），然后突然之字形逃开；被打后 60 s 内不再靠近你': 'Lantern-tail hare: follows you for 5–9 s, then bolts in zigzags. After being hit it keeps away for 60 s.',
+    '钻土鼹：唯一会"消失"的——你跑近/挥刀/打它，它钻进地里，地面上一个土包拱着跑开，几秒后在别处冒出来': 'Burrower mole: the only one that vanishes. Run at it, swing, or hit it and it digs in — a mound of earth scampers away, and it surfaces elsewhere seconds later.',
+    '沙蟹：只活在水线上，只会横着走；靠近就退进水里；被打会四脚朝天挣扎 1.5 s 再翻回来': 'Sand crab: lives on the waterline, only walks sideways, backs into the water as you approach. When hit it flips over and struggles for 1.5 s before righting itself.',
+    '岩角羊（中立）：唯一会还手的——两只一起在高地吃草，不惹不动；被打后刨地蓄力 0.4 s 冲撞一次（6 伤害），12 s 内再挨打就逃跑': 'Crag-horn ram (neutral): the only one that fights back. Grazes the highlands in pairs until provoked; after a hit it paws the ground for 0.4 s then charges once (6 damage), and flees if hit again within 12 s.',
+    '引路雀（友好）：唯一能交互的——手里有浆果时按 F 喂它，之后整天跟着你；暮影进入 14 m 内它会飞过去在它头顶盘旋鸣叫；被打会惊飞并掉一根羽毛（纤维），60 s 不肯吃': 'Wayfinder finch (friendly): the only one you can interact with. Feed it berries (F) and it follows you all day; when a Duskborn comes within 14 m it flies over and circles it screeching. Hit it and it startles away, dropping a feather (fiber), refusing food for 60 s.',
+    '光萤：唯一只在光里存在的——黄昏/夜里绕着点燃的篝火、火把和你手里的火把飞，离开光就熄灭；你挥刀或跑过会被吓散、熄灭 2 s 再聚回来': 'Glimmerfly: exists only in light. At dusk and night it circles lit campfires, planted torches and the one in your hand, winking out away from light. A swing or a run through scatters it for 2 s.',
+    '引路雀在叫——暮影靠近了': 'The finch is calling — a Duskborn is near',
+    '喂引路雀  浆果×1': 'Feed finch  Berry×1',
+    '引路雀吃了浆果，跟上了你': 'The finch ate the berry and follows you',
+    湿地苔绿: 'Marsh Moss',
+    岩地灰蓝: 'Crag Slate',
+    森林琥珀: 'Forest Amber',
+    河边青碧: 'River Jade',
+    花野蔷薇: 'Meadow Rose',
+    夜光紫: 'Nightglow Violet',
+    蹦: 'Boing',
+
+    // ---- 存档 ----
+    已保存: 'Saved',
+    '存档已删除（继续游玩不会自动重建，直到下次保存）': 'Save deleted (it will not be recreated until the next save)',
+
+    // ---- 通知 ----
+    '夜幕降临 · 暮影开始出没': 'Night falls · the Duskborn stir',
+    '天亮了 · 暮影散去': 'Dawn · the Duskborn dissolve',
+    已静音: 'Muted',
+    声音已开启: 'Sound on',
+
+    // ---- 时间流速 ----
+    '时间暂停（昼夜与再生停止）': 'Time paused (day cycle and regrowth stop)',
+    '时间流速 {0}': 'Time ×{0}',
+
+    // ---- 设置 ----
+    开: 'On',
+    关: 'Off',
+    声音: 'Sound',
+    画面: 'Video',
+    键位: 'Keys',
+    存档: 'Save',
+    语言: 'Language',
+    设置: 'Settings',
+    'Esc 返回游戏': 'Esc back to game',
+    继续: 'Resume',
+    退出: 'Quit',
+    '添柴  木头×1  ({0}s)': 'Add fuel  Wood×1  ({0}s)',
+    '点火  木头×1': 'Light  Wood×1',
+    'C 关闭': 'C close',
+    '  ·  B 放置': '  ·  B place',
+    '  ·  F 使用': '  ·  F use',
+    '此浏览器不支持 WebGL2，无法运行（需要 Chrome / Edge / Firefox 新版）': 'This browser does not support WebGL2 (needs a recent Chrome / Edge / Firefox)',
+    '启动中…': 'Starting…',
+    主音量: 'Master',
+    音乐: 'Music',
+    环境: 'Ambience',
+    音效: 'SFX',
+    '静音（Shift+M）': 'Mute (Shift+M)',
+    '实时生效 · 音乐/环境/音效三条总线': 'Live · music/ambience/SFX buses',
+    音频会在第一次按键后启用: 'Audio starts after your first keypress',
+    画质: 'Quality',
+    自动: 'Auto',
+    高: 'High',
+    较高: 'High',
+    中: 'Medium',
+    低: 'Low',
+    景深: 'Depth of field',
+    体积光: 'Volumetrics',
+    颗粒: 'Grain',
+    界面大小: 'UI scale',
+    触屏按键: 'Touch buttons',
+    标准: 'Normal',
+    大: 'Large',
+    特大: 'X-Large',
+    超大: 'Max',
+    暂不支持改键: 'Remapping not supported yet',
+    '当前档位 {0}{1} · 界面 {2}× · 景深与体积光任何档位都保留': 'Quality {0}{1} · UI {2}× · DoF and volumetrics stay on at every tier',
+    '（手动）': ' (manual)',
+    '（自动）': ' (auto)',
+    保存: 'Save',
+    再点一次确认: 'Click again to confirm',
+    新建世界: 'New world',
+    删除存档: 'Delete save',
+    重看新手指引: 'Replay tutorial',
+    暂停: 'Paused',
+    '继续（Esc）': 'Resume (Esc)',
+    '尚无存档': 'No save yet',
+    '测试模式（?fresh=1）：不读写存档': 'Test mode (?fresh=1): no save read/write',
+    '存档：第 {0} 天 · {1}': 'Save: day {0} · {1}',
+    移动: 'Move',
+    跑: 'Run',
+    跳: 'Jump',
+    '交互 / 按住采集 / 喝水 / 吃': 'Interact / hold to gather / drink / eat',
+    '攻击（可边走边打）': 'Attack (move while swinging)',
+    '镜头偏航 ±15°': 'Camera yaw ±15°',
+    '建造（X / 右键 拆除）': 'Build (X / right-click remove)',
+    '地图（Shift+M 静音）': 'Map (Shift+M mute)',
+    快捷栏: 'Hotbar',
+    '时间流速 0×–8×': 'Time scale 0×–8×',
+    '暂停 / 设置': 'Pause / settings',
+
+    // ---- 新手引导 ----
+    '按住 F 采集（对着草、树、石头）': 'Hold F to gather (grass, trees, rocks)',
+    '打开制作（第一夜先做篝火）': 'Open crafting (build a campfire first)',
+    '建造（选中可放置的物品再按 B）': 'Build (select a placeable item, then B)',
+    '天黑前生起篝火：暮影怕光': 'Light a fire before dark: the Duskborn fear light',
+
+    // ---- 加载 ----
+    '绘制像素美术…': 'Painting pixel art…',
+    '读取存档…': 'Reading save…',
+    '生成世界…': 'Generating world…',
+    '点亮篝火…': 'Lighting the campfire…',
+    准备就绪: 'Ready',
+
+    // ---- HUD 按钮 ----
+    '背包 Tab': 'Bag Tab',
+    '制作 C': 'Craft C',
+    '地图 M': 'Map M',
+    '暂停 Esc': 'Esc',
+
+    // ---- 开始界面 ----
+    开始新世界: 'New world',
+    '继续2': '',
+    '（没有存档）': ' (no save)',
+    'Enter 开始': 'Enter to start',
+    '浏览器不允许脚本关闭页面：直接关闭这个标签页即可': "The browser won't let a script close the page — just close this tab",
+
+    // ---- 地图 ----
+    营地: 'Camp',
+    资源: 'Resource',
+    危险: 'Danger',
+    水源: 'Water',
+    路径: 'Path',
+    自定义: 'Custom',
+    地图: 'Map',
+    '全屏（游戏已暂停）': 'Fullscreen (paused)',
+    '游戏未暂停：可以边看边走': 'Not paused: look while you walk',
+    窗口: 'Window',
+    全屏: 'Fullscreen',
+    关闭: 'Close',
+    图钉: 'Pin',
+    画笔: 'Brush',
+    橡皮: 'Eraser',
+    拖动: 'Pan',
+    撤销: 'Undo',
+    '最近 20 笔可撤销': 'Last 20 strokes are undoable',
+
+    // ---- 触屏 ----
+    '采·攻': 'Use',
+    交互: 'Use',
+
+    // ---- 其它 ----
+    死亡螺旋: 'death spiral',
+    贴纸感: 'sticker look',
+    嗡: 'buzz',
+    景深强度: 'DoF strength',
+    渐隐: 'fade',
+    沙: 'sand',
+  }
+
+  let lang = 'zh'
+  const subs = []
+  const q = (HD.params && HD.params.lang) || ''
+  try {
+    const saved = localStorage.getItem(KEY)
+    lang = q === 'en' ? 'en' : q === 'zh' ? 'zh' : saved === 'en' ? 'en' : 'zh'
+  } catch (e) {
+    lang = q === 'en' ? 'en' : 'zh'
+  }
+
+  const fmt = (s, a) => (a && a.length ? String(s).replace(/\{(\d)\}/g, (m, i) => (a[i] == null ? m : a[i])) : s)
+
+  function t(s, ...a) {
+    if (s == null) return s
+    const src = String(s)
+    const out = lang === 'en' ? EN[src] != null ? EN[src] : src : src
+    return fmt(out, a)
+  }
+
+  function set(l) {
+    const next = l === 'en' ? 'en' : 'zh'
+    try {
+      localStorage.setItem(KEY, next)
+    } catch (e) {}
+    if (next === lang) return
+    lang = next
+    try {
+      document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN'
+    } catch (e) {}
+    try {
+      document.title = lang === 'en' ? 'Lanternfall · HD-2D sandbox survival' : 'Lanternfall · HD-2D 沙盒生存'
+      const bm = document.getElementById('bootmsg')
+      if (bm && !bm.dataset.set) bm.textContent = lang === 'en' ? 'Starting…' : '启动中…'
+    } catch (e) {}
+    for (const fn of subs) {
+      try {
+        fn(lang)
+      } catch (e) {}
+    }
+  }
+
+  const api = {
+    get lang() {
+      return lang
+    },
+    get isEn() {
+      return lang === 'en'
+    },
+    t,
+    set,
+    toggle: () => set(lang === 'en' ? 'zh' : 'en'),
+    onChange: (fn) => (subs.push(fn), fn),
+    // 供 UI 画"中文 / EN"两段用的文案
+    label: () => '中文',
+    labelEn: () => 'EN',
+  }
+  // 全局快捷方式：模块里直接 T('中文')，缺词回落中文
+  window.T = t
+  return api
+})()
+const T = window.T
+try {
+  document.documentElement.lang = HD.i18n.lang === 'en' ? 'en' : 'zh-CN'
+} catch (e) {}
+})();
+
 // ==== 05-noise.js ====
 ;(function(){
 // 05-noise —— 种子化 2D 梯度噪声（Perlin 改进版）+ fBm + 脊状噪声；纯整数哈希，跨机器确定
@@ -702,7 +1058,7 @@ const gl = canvas.getContext('webgl2', {
   premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance',
 })
 if (!gl) {
-  HD.fatal = '此浏览器不支持 WebGL2，无法运行（需要 Chrome / Edge / Firefox 新版）'
+  HD.fatal = T('此浏览器不支持 WebGL2，无法运行（需要 Chrome / Edge / Firefox 新版）')
   HD.reportError(new Error(HD.fatal))
 }
 
@@ -4590,7 +4946,7 @@ function textBitmap(s, px, col, outline, edge) {
   return b
 }
 U.txt = (s, x, y, o = {}) => {
-  s = String(s)
+  s = String(T(s)) // 中/英：缺词回落中文；数字与已格式化串原样返回
   if (!s) return 0
   const px = o.px || 12
   const col = o.col && o.col[0] === '#' && o.col.length === 7 ? o.col : PAL.text
@@ -4600,6 +4956,9 @@ U.txt = (s, x, y, o = {}) => {
   ctx.drawImage(b.c, x - 1, y - 1)
   return b.w
 }
+
+// 按可用宽度截断（英文比中文长，面板宽度是固定的）
+U.fitText = (s, w) => { s = String(T(s)); if (U.tw(s) <= w) return s; let o = s; while (o.length > 1 && U.tw(o + '…') > w) o = o.slice(0, -1); return o + '…' }
 
 // ---------- Bayer 抖动 / 9-slice ----------
 function bayer(n) { let m = [[0]]; while (m.length < n) { const s = m.length, r = []; for (let y = 0; y < s * 2; y++) { r.push([]); for (let x = 0; x < s * 2; x++) r[y][x] = 4 * m[y % s][x % s] + [[0, 2], [3, 1]][(y / s) | 0][(x / s) | 0] } m = r } return m }
@@ -4653,6 +5012,7 @@ U.glow = (x, y, w, h, k = 1) => {
 }
 // 面板标题条：24 高，1 px 分隔线
 U.panel = (x, y, w, h, title) => {
+  title = T(title)
   U.box(x, y, w, h, 'panel')
   if (title) {
     U.txt(title, x + 8, y + 6, { col: PAL.acc })
@@ -4755,7 +5115,7 @@ window.addEventListener('mousedown', (e) => {
 window.addEventListener('mouseup', () => { U.mouse.down = false; U.drag = null })
 
 // ---------- 通用 ----------
-U.toast = (text, icon) => { U.toasts.push({ text, icon, t: 0 }); if (U.toasts.length > 5) U.toasts.shift() }
+U.toast = (text, icon) => { U.toasts.push({ text: T(text), icon, t: 0 }); if (U.toasts.length > 5) U.toasts.shift() }
 U.project = (x, y, z) => { const p = HD.m4.project(HD.cam.vp, x, y, z); return { x: p[0] * U.W, y: p[1] * U.H, ok: p[3] > 0 } }
 U.open = (name) => { U.modal = U.modal === name ? null : name; U.pick = -1; U.openT = 0; HD.events.emitNow('ui:modal', { name: U.modal }) }
 U.clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -4825,7 +5185,7 @@ function drawClock() {
   U.box(x, y, w, 32)
   const night = C.isNight()
   U.glyph(night ? 'moon' : 'sun', x + 6, y + 10, night ? '#bcd0ff' : PAL.acc)
-  U.txt(`第 ${C.day} 天 · ${C.phaseName()}`, x + 24, y + 10)
+  U.txt(T('第 {0} 天 · {1}', C.day, T(C.phaseName())), x + 24, y + 10)
   // 昼夜进度：1 px 点线 + 3×3 太阳块
   const bx = x + 24, bw = w - 32, by = y + 25
   ctx.fillStyle = PAL.hi; for (let i = 0; i < bw; i += 2) ctx.fillRect(bx + i, by, 1, 1)
@@ -4854,7 +5214,7 @@ function drawHotbar() {
   const h = inv.held()
   if (h) {
     const d = HD.items.DEF[h.id]
-    const s = HD.items.name(h.id) + (d.kind === 'place' ? '  ·  B 放置' : d.kind === 'food' || d.kind === 'heal' ? '  ·  F 使用' : '')
+    const s = T(HD.items.name(h.id)) + (d.kind === 'place' ? T('  ·  B 放置') : d.kind === 'food' || d.kind === 'heal' ? T('  ·  F 使用') : '')
     const w = U.tw(s) + 16
     U.box(Math.round((U.W - w) / 2), r.y - 22, w, 18, 'panel')
     U.txt(s, U.W / 2, r.y - 19, { align: 'center' })
@@ -4907,7 +5267,7 @@ U.panels.inventory = {
       if (k < 1) { ctx.fillStyle = `rgba(255,200,87,${(1 - k) * 0.5})`; ctx.fillRect(x + 2, y + 2, 20, 20) }
       U.hit('inv' + i, x, y, 24, 24, () => { if (U.pick < 0) U.pick = i; else { HD.inv.swap(U.pick, i); U.pick = -1 } })
     }
-    U.txt('点两格交换 · 第一行即快捷栏', r.x + 8, r.y + r.h - 16, { col: PAL.sub })
+    U.txt(U.fitText('点两格交换 · 第一行即快捷栏', r.w - 16), r.x + 8, r.y + r.h - 16, { col: PAL.sub })
   },
 }
 
@@ -5123,7 +5483,7 @@ P.faceVec = faceVec
 HD.propActions = HD.propActions || {} // type → {label(p), time, act(p)}（篝火加柴、工作台、箱子、床、门在各自模块注册）
 // 篝火：添柴（熄灭的会重新点燃）
 HD.propActions.campfire = {
-  label: (p) => (p.fuel > 0 ? `添柴  木头×1  (${Math.ceil(p.fuel)}s)` : '点火  木头×1'),
+  label: (p) => (p.fuel > 0 ? T('添柴  木头×1  ({0}s)', Math.ceil(p.fuel)) : '点火  木头×1'),
   time: 0.35,
   act: (p) => {
     if (!INV.remove('wood', 1)) { HD.events.emit('ui:toast', { text: '需要木头', icon: 'icon_wood' }); return }
@@ -5140,7 +5500,7 @@ HD.events.on('player:useHeld', () => {
   if (d.kind === 'food' || d.kind === 'heal') {
     INV.remove(s.id, 1)
     HD.events.emit('player:consume', { id: s.id, def: d })
-    HD.events.emit('ui:toast', { text: `使用了 ${d.name}`, icon: 'icon_' + d.icon })
+    HD.events.emit('ui:toast', { text: T('使用了 {0}', d.name), icon: 'icon_' + d.icon })
   }
 })
 
@@ -5576,14 +5936,15 @@ CR.make = (r) => {
 
 // ---------- 面板（像素 UI：左列表 5 格宽 + 右详情 5 格宽，行高 = 一格 24 + 间距 6） ----------
 const ROW = U.CELL + U.GAP
-CR.rect = () => { const w = U.gw(5) * 2 + U.GAP, h = 24 + U.PAD * 2 + CR.RECIPES.length * ROW - U.GAP + 18; return { x: Math.round((U.W - w) / 2), y: Math.max(4, Math.round((U.H - h) / 2) - 10), w, h } }
+const CW = () => (HD.i18n && HD.i18n.isEn ? 6 : 5) // 英文名更长，列表/详情各加一格
+CR.rect = () => { const w = U.gw(CW()) * 2 + U.GAP, h = 24 + U.PAD * 2 + CR.RECIPES.length * ROW - U.GAP + 18; return { x: Math.round((U.W - w) / 2), y: Math.max(4, Math.round((U.H - h) / 2) - 10), w, h } }
 U.panels.craft = {
   draw(ctx) {
     const r = CR.rect(), P2 = U.PAL
     U.panel(r.x, r.y, r.w, r.h, '制作')
     const nearBench = CR.stationOK('bench'), nearFire = CR.stationOK('fire')
-    U.txt(`${nearBench ? '■' : '□'} 工作台   ${nearFire ? '■' : '□'} 篝火   C 关闭`, r.x + r.w - 8, r.y + 6, { align: 'right', col: P2.sub })
-    const lx = r.x + U.PAD, ly = r.y + 24 + U.PAD, lw = U.gw(5) - U.PAD * 2
+    U.txt(`${nearBench ? '■' : '□'} ${T('工作台')}   ${nearFire ? '■' : '□'} ${T('篝火')}   ${T('C 关闭')}`, r.x + r.w - 8, r.y + 6, { align: 'right', col: P2.sub })
+    const lx = r.x + U.PAD, ly = r.y + 24 + U.PAD, lw = U.gw(CW()) - U.PAD * 2
     CR.RECIPES.forEach((rc, i) => {
       const y = ly + i * ROW, ok = CR.can(rc), sel = i === CR.sel
       const hov = U.hit('cr' + i, lx, y, lw, 24, () => { if (i === CR.sel) CR.make(rc); else CR.sel = i })
@@ -5591,18 +5952,20 @@ U.panels.craft = {
       if (hov && !sel) { ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(lx + 2, y + 2, lw - 4, 20) }
       ctx.globalAlpha = ok ? 1 : 0.5
       U.icon('icon_' + IT.DEF[rc.out[0]].icon, lx + 4, y + 4)
-      U.txt(IT.name(rc.out[0]) + (rc.out[1] > 1 ? ` ×${rc.out[1]}` : ''), lx + 24, y + 6, { col: ok ? P2.text : P2.sub })
+      const tag0 = rc.station === 'bench' ? T('台') : rc.station === 'fire' ? T('火') : ''
+      const nameW = lw - 24 - 4 - (tag0 ? U.tw(tag0) + 8 : 0)
+      U.txt(fit(T(IT.name(rc.out[0])) + (rc.out[1] > 1 ? ` ×${rc.out[1]}` : ''), nameW), lx + 24, y + 6, { col: ok ? P2.text : P2.sub })
       ctx.globalAlpha = 1
-      const tag = rc.station === 'bench' ? '工作台' : rc.station === 'fire' ? '篝火' : ''
+      const tag = tag0
       if (tag) U.txt(tag, lx + lw - 4, y + 6, { align: 'right', col: rc.station && !CR.stationOK(rc.station) ? P2.bad : P2.sub })
       if (sel) U.glow(lx, y, lw, 24)
     })
     // 详情
-    const rc = CR.RECIPES[CR.sel], dx = r.x + U.gw(5) + U.GAP, dy = ly, dw = U.gw(5) - U.PAD * 2
+    const rc = CR.RECIPES[CR.sel], dx = r.x + U.gw(CW()) + U.GAP, dy = ly, dw = U.gw(CW()) - U.PAD * 2
     U.box(dx, dy, dw, U.gw(2), 'slot')
     U.icon('icon_' + IT.DEF[rc.out[0]].icon, dx + 6, dy + 6, 2)
     U.txt(IT.name(rc.out[0]), dx + 44, dy + 8, { col: P2.acc })
-    const lines = wrap(rc.desc, dw - 50)
+    const lines = wrap(T(rc.desc), dw - 50)
     lines.slice(0, 2).forEach((l, i) => U.txt(l, dx + 44, dy + 24 + i * 14, { col: P2.sub }))
     let yy = dy + U.gw(2) + U.GAP
     U.txt('材料', dx, yy, { col: P2.sub }); yy += 16
@@ -5623,7 +5986,20 @@ U.panels.craft = {
     if (CR.flash > 0) CR.flash = Math.max(0, CR.flash - 0.05)
   },
 }
-function wrap(s, w) { const out = []; let line = ''; for (const ch of s) { if (U.tw(line + ch) > w) { out.push(line); line = ch } else line += ch } if (line) out.push(line); return out }
+function fit(s, w) { if (U.tw(s) <= w) return s; let o = s; while (o.length > 1 && U.tw(o + '…') > w) o = o.slice(0, -1); return o + '…' }
+function wrap(s, w) {
+  // 英文按词折行（逐字折会把 Duskborn 拆成 "Dusk / born"）；中文逐字折行
+  if (!/[\u4e00-\u9fff]/.test(s) && s.indexOf(' ') >= 0) {
+    const out = []; let line = ''
+    for (const word of s.split(' ')) { const t = line ? line + ' ' + word : word; if (U.tw(t) > w && line) { out.push(line); line = word } else line = t }
+    if (line) out.push(line)
+    return out
+  }
+  const out = []; let line = ''
+  for (const ch of s) { if (U.tw(line + ch) > w) { out.push(line); line = ch } else line += ch }
+  if (line) out.push(line)
+  return out
+}
 HD.updaters = HD.updaters || []
 HD.events.on('ui:modal', () => { CR.openTick = HD.loop.tick })
 HD.updaters.push(() => {
@@ -5632,7 +6008,7 @@ HD.updaters.push(() => {
   if (I.pressed('down')) CR.sel = (CR.sel + 1) % CR.RECIPES.length
   if (I.pressed('jump') || I.pressed('use')) CR.make(CR.RECIPES[CR.sel])
 })
-HD.events.on('craft:done', (e) => U.toast(`制作完成：${IT.name(CR.byOut[e.id] ? e.id : e.id)}`, 'icon_' + IT.DEF[CR.RECIPES.find((r) => r.id === e.id).out[0]].icon))
+HD.events.on('craft:done', (e) => U.toast(T('制作完成：{0}', IT.name(CR.byOut[e.id] ? e.id : e.id)), 'icon_' + IT.DEF[CR.RECIPES.find((r) => r.id === e.id).out[0]].icon))
 
 // 工作台：交互即打开制作面板
 HD.propActions = HD.propActions || {}
@@ -5720,7 +6096,7 @@ B.removeAt = (i, j) => {
   const back = refund(type)
   HD.spawnDrops(back, x, W.groundHeight(x, z), z)
   HD.events.emit('build:remove', { type, x, z })
-  U.toast(`拆除了 ${IT.name(type)}` + (back.length ? '，返还 ' + back.map(([id, n]) => `${IT.name(id)}×${n}`).join(' ') : ''))
+  U.toast(back.length ? T('拆除了 {0}，返还 {1}', IT.name(type), back.map(([id, n]) => `${IT.name(id)}×${n}`).join(' ')) : T('拆除了 {0}，返还 {1}', IT.name(type), '-'))
   return true
 }
 
@@ -5996,7 +6372,7 @@ S.update = (dt) => {
   // 与玩家受伤同步（P.hurt 改的是 P.hp）
   if (P.hp != null && P.hp < S.hp) S.hp = P.hp
   P.hp = S.hp
-  if (S.hp <= 0) S.die(HD.loop.simTime - (S.lastHitT || -9) < 0.6 ? '被暮影击倒' : S.reason ? `死于${S.reason === '冷' ? '失温' : S.reason === '渴' ? '脱水' : '饥饿'}` : '被暮影击倒')
+  if (S.hp <= 0) S.die(HD.loop.simTime - (S.lastHitT || -9) < 0.6 ? '被暮影击倒' : S.reason ? T('死于{0}', T(S.reason === '冷' ? '失温' : S.reason === '渴' ? '脱水' : '饥饿')) : '被暮影击倒')
 }
 
 HD.events.on('player:hurt', () => { S.lastHitT = HD.loop.simTime; S.hp = P.hp; if (S.hp <= 0) S.die('被暮影击倒') })
@@ -6095,7 +6471,7 @@ HD.updaters.push((dt) => {
       HD.events.emit('time:morning', {})
       HD.save && HD.save.save('sleep')
     }
-    if (S.sleepT <= 0) { S.slept = false; U.toast(`第 ${CLK.day} 天 · 早晨`) }
+    if (S.sleepT <= 0) { S.slept = false; U.toast(T('第 {0} 天 · 早晨', CLK.day)) }
   }
   S.update(dt)
 })
@@ -6131,7 +6507,7 @@ U.overlayDrawers.push((ctx) => {
     U.box(x, y, w, 88)
     U.txt('你倒下了', W2 / 2, y + 10, { px: 24, align: 'center', col: U.PAL.bad })
     U.txt(`${S.deadWhy || ''} · 失去一半资源（遗物袋留在原地）`, W2 / 2, y + 44, { align: 'center' })
-    U.txt(`${Math.max(0, Math.ceil(S.deadT))} 秒后${HD.respawn ? '在床边' : '在出生篝火旁'}醒来`, W2 / 2, y + 62, { align: 'center', col: U.PAL.sub })
+    U.txt(T('{0} 秒后{1}醒来', Math.max(0, Math.ceil(S.deadT)), T(HD.respawn ? '在床边' : '在出生篝火旁')), W2 / 2, y + 62, { align: 'center', col: U.PAL.sub })
   }
   if (S.sleepT > 0) {
     const a = S.sleepT > 0.8 ? (1.6 - S.sleepT) / 0.8 : S.sleepT / 0.8
@@ -7703,7 +8079,7 @@ TS.set = (i) => {
   TS.value = LEVELS[TS.idx]
   TS.flash = 1
   HD.events.emit('time:scale', { value: TS.value })
-  HD.events.emit('ui:toast', { text: TS.value === 0 ? '时间暂停（昼夜与再生停止）' : `时间流速 ${TS.label()}` })
+  HD.events.emit('ui:toast', { text: TS.value === 0 ? '时间暂停（昼夜与再生停止）' : T('时间流速 {0}', TS.label()) })
 }
 TS.label = () => (TS.value === 0 ? '0×' : TS.value < 1 ? TS.value + '×' : TS.value + '×')
 if (HD.params.timescale != null) { const v = +HD.params.timescale; const i = LEVELS.indexOf(v); if (i >= 0) { TS.idx = i; TS.value = v } }
@@ -7871,7 +8247,7 @@ function seg(idPre, x, y, opts, cur, set) {
 function toggle(id, x, y, on, set) { U.btn(id, x, y, 44, 20, on ? '开' : '关', () => set(!on), { style: on ? 'acc' : undefined }) }
 
 const KEYS = [['W A S D', '移动'], ['Shift', '跑'], ['Space', '跳'], ['F', '交互 / 按住采集 / 喝水 / 吃'], ['J / 左键', '攻击（可边走边打）'], ['Q / E', '镜头偏航 ±15°'], ['C', '制作'], ['B', '建造（X / 右键 拆除）'], ['Tab / I', '背包'], ['M', '地图（Shift+M 静音）'], ['1 – 8 / 滚轮', '快捷栏'], ['[ ]  - =', '时间流速 0×–8×'], ['Esc', '暂停 / 设置']]
-const TABS = [['sound', '声音', 'key'], ['video', '画面', 'sun'], ['keys', '键位', 'hand'], ['save', '存档', 'bag']]
+const TABS = [['sound', '声音', 'key'], ['video', '画面', 'sun'], ['keys', '键位', 'hand'], ['save', '存档', 'bag'], ['lang', '语言', 'gear']]
 
 SET.rect = () => { const w = U.gw(15), h = U.gw(11); return { x: Math.round((U.W - w) / 2), y: Math.round((U.H - h) / 2), w, h } }
 function drawSettings() {
@@ -7907,7 +8283,7 @@ function drawSettings() {
       U.txt('触屏按键', cx, row(5) + 4); seg('tk_', cx + 60, row(5), [[1, '标准'], [1.5, '大'], [1.75, '特大'], [2, '超大']], v.touchK || 1.5, (k) => { v.touchK = k; SET.applyAll(); SET.save() })
       nr = 6
     }
-    U.txt(`当前档位 ${['高', '较高', '中', '低'][GOV.tier]}${GOV.locked ? '（手动）' : '（自动）'} · 界面 ${U.S}× · 景深与体积光任何档位都保留`, cx, row(nr) + 4, { col: PAL.sub })
+    U.txt(T('当前档位 {0}{1} · 界面 {2}× · 景深与体积光任何档位都保留', T(['高', '较高', '中', '低'][GOV.tier]), T(GOV.locked ? '（手动）' : '（自动）'), U.S), cx, row(nr) + 4, { col: PAL.sub })
   }
   if (SET.tab === 'keys') {
     // 两列对齐：左列键帽（固定宽 96）、右列说明；13 行 × 18
@@ -7919,9 +8295,16 @@ function drawSettings() {
     })
     U.txt('暂不支持改键', cx + cw - 8, cy - 2 + KEYS.length * 18 + 4, { col: PAL.sub, align: 'right' })
   }
+  if (SET.tab === 'lang') {
+    // 语言：与开始界面的切换共用同一份状态（HD.i18n），改完立刻重画
+    const cur = HD.i18n.lang
+    U.txt('语言', cx, row(0) + 4)
+    seg('lang_', cx + 60, row(0), [['zh', '中文'], ['en', 'EN']], cur, (k) => HD.i18n.set(k))
+    U.txt(cur === 'en' ? 'Applies immediately · saved in this browser' : '立即生效 · 存在这台浏览器里 · 开始界面右上角也能切', cx, row(1) + 4, { col: PAL.sub })
+  }
   if (SET.tab === 'save') {
     const d = SV.read()
-    U.txt(SV.enabled ? (d ? `存档：第 ${d.clock.day} 天 · ${new Date(d.at).toLocaleTimeString()}` : '尚无存档') : '测试模式（?fresh=1）：不读写存档', cx, row(0) + 4, { col: PAL.sub })
+    U.txt(SV.enabled ? (d ? T('存档：第 {0} 天 · {1}', d.clock.day, new Date(d.at).toLocaleTimeString()) : '尚无存档') : '测试模式（?fresh=1）：不读写存档', cx, row(0) + 4, { col: PAL.sub })
     U.btn('sv_save', cx, row(1), U.gw(4), 24, '保存', () => SV.save('manual'), { glyph: 'key' })
     const cf = (id, label, fn) => U.btn(id, cx, row(id === 'sv_new' ? 2 : 3), U.gw(4), 24, SET.confirm === id ? '再点一次确认' : label, () => { if (SET.confirm === id) { SET.confirm = null; fn() } else SET.confirm = id }, { glyph: id === 'sv_new' ? 'star' : 'skull', style: SET.confirm === id ? 'bad' : undefined })
     cf('sv_new', '新建世界', () => SV.newWorld())
@@ -8077,7 +8460,7 @@ function capture() {
 }
 
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)))
-const bootMsg = (s, p) => { if (window.__boot) { window.__boot.p = p; window.__boot.msg = s } const m = document.getElementById('bootmsg'), b = document.getElementById('bootbar'); if (m) m.textContent = s; if (b) b.style.width = Math.round(p * 100) + '%' }
+const bootMsg = (s, p) => { if (window.__boot) { window.__boot.p = p; window.__boot.msg = s } const m = document.getElementById('bootmsg'), b = document.getElementById('bootbar'); if (m) m.textContent = T(s); if (b) b.style.width = Math.round(p * 100) + '%' }
 async function boot() {
   if (HD.fatal) { document.getElementById('boot').innerHTML = '<b>' + HD.fatal + '</b>'; return }
   const t0 = performance.now()
@@ -8330,10 +8713,21 @@ TI.draw = (ctx0) => {
     ]
     items.forEach(([id, label, gl, fn, ok], i) => {
       const y = by0 + i * 28
-      if (!ok) { U.box(bx, y, w, 22, 'slot'); U.glyph(gl, bx + 6, y + 5, PAL.hi); U.txt(label + '（没有存档）', bx + 22, y + 5, { col: PAL.sub }); return }
+      if (!ok) { U.box(bx, y, w, 22, 'slot'); U.glyph(gl, bx + 6, y + 5, PAL.hi); U.txt(T(label) + T('（没有存档）'), bx + 22, y + 5, { col: PAL.sub }); return }
       U.btn(id, bx, y, w, 22, label, fn, { glyph: gl, style: i === 0 ? 'acc' : undefined, selected: hov === id })
     })
     U.txt('Enter 开始', cx, by0 + 4 * 28 + 4, { align: 'center', col: PAL.sub })
+    // 语言快捷切换：右上角两段，当前语言用强调色 + 1 px 下划线
+    const curL = HD.i18n.lang
+    const lw0 = U.tw('中文') + U.tw('EN') + 14
+    const lx0 = HW - 12 - lw0, ly0 = bandY + 8
+    U.txt('中文', lx0, ly0, { col: curL === 'zh' ? PAL.acc : PAL.sub })
+    U.txt('/', lx0 + U.tw('中文') + 4, ly0, { col: PAL.sub })
+    U.txt('EN', lx0 + U.tw('中文') + 12, ly0, { col: curL === 'en' ? PAL.acc : PAL.sub })
+    if (curL === 'zh') { ctx.fillStyle = PAL.acc; ctx.fillRect(lx0, ly0 + 14, U.tw('中文'), 1) }
+    else { ctx.fillStyle = PAL.acc; ctx.fillRect(lx0 + U.tw('中文') + 12, ly0 + 14, U.tw('EN'), 1) }
+    U.hit('lang_zh', lx0 - 4, ly0 - 3, U.tw('中文') + 6, 18, () => HD.i18n.set('zh'))
+    U.hit('lang_en', lx0 + U.tw('中文') + 8, ly0 - 3, U.tw('EN') + 6, 18, () => HD.i18n.set('en'))
   })
   U.hit = hit0
   ctx0.imageSmoothingEnabled = false

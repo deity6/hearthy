@@ -15,9 +15,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # 只发布 site/ 目录：仓库里的 md / 图片不进线上站点
+      # site/_worker.js 启用 Pages 高级模式，未知路径返回 404 而不是 1.79 MB 的 index.html
       - name: Deploy
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy . --project-name=hearthy --branch=main --commit-dirty=true
+          command: pages deploy site --project-name=hearthy --branch=main --commit-dirty=true

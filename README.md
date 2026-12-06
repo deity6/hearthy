@@ -36,7 +36,7 @@
 
 ## 这是什么
 
-`index.html` 是一个可以直接双击打开的网页游戏。没有安装包、没有构建步骤、没有网络请求——所有代码、美术、字体、音频都在那一个文件里。
+`site/index.html` 是一个可以直接双击打开的网页游戏。没有安装包、没有构建步骤、没有网络请求——所有代码、美术、字体、音频都在那一个文件里。
 
 **类型**：沙盒生存。采集 → 制作 → 建造 → 昼夜 → 夜袭。
 **画风**：HD-2D——3D 场景 + 像素精灵 + 电影级景深与体积光。
@@ -99,12 +99,12 @@
 
 这套流程（任务书定死边界 → 里程碑逐个交付 → 每步留可量化验收 → 最后全量回归）适用于任何规模的 AI 辅助项目：**它的价值不在某一帧画面，而在于"怎么把一个大目标拆成可验收的台阶"**。仓库里的 `index.html` 就是这套流程跑出来的结果。
 
-本仓库的 `index.html` 就是这份任务书的参考答案。
+本仓库的 `site/index.html` 就是这份任务书的参考答案。
 
 ## 参考与致谢
 
 - **《Emberwick》** —— https://github.com/xikhar/emberwick-demo 。这个 11 MB 的单文件游戏证明了"单文件塞下整套自研渲染管线"可行，它的工程结构（定步长循环、脚本化调试接口、质量调度器）是本项目的起点。逆向笔记见 [`docs/emberwick-analysis.md`](docs/emberwick-analysis.md)。
-- **Zpix 最像素字体** —— https://github.com/SolidZORO/zpix-pixel-font （SIL OFL 1.1），已内嵌在 `index.html` 中。
+- **Zpix 最像素字体** —— https://github.com/SolidZORO/zpix-pixel-font （SIL OFL 1.1），已内嵌在 `site/index.html` 中。
 
 ## 许可
 
@@ -116,7 +116,7 @@
 
 ## What this is
 
-`index.html` is a playable web game you can open by double-clicking. No installer, no build step, no network requests — all code, art, fonts and audio live inside that single file.
+`site/index.html` is a playable web game you can open by double-clicking. No installer, no build step, no network requests — all code, art, fonts and audio live inside that single file.
 
 **Genre**: sandbox survival — gather, craft, build, survive the night.
 **Look**: HD-2D — a 3D world with pixel-art sprites, tilt-shift depth of field and volumetric light.
@@ -166,7 +166,7 @@ The method itself — *fix the boundaries in a brief, deliver milestone by miles
 ## Credits
 
 - **Emberwick** — https://github.com/xikhar/emberwick-demo . An 11 MB single-file game proving the whole approach; its engineering skeleton (fixed-step loop, scriptable debug API, quality governor) is where this project started. Reverse-engineering notes: [`docs/emberwick-analysis.md`](docs/emberwick-analysis.md).
-- **Zpix pixel font** — https://github.com/SolidZORO/zpix-pixel-font (SIL OFL 1.1), embedded in `index.html`.
+- **Zpix pixel font** — https://github.com/SolidZORO/zpix-pixel-font (SIL OFL 1.1), embedded in `site/index.html`.
 
 ## License
 

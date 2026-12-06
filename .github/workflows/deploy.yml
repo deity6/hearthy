@@ -15,8 +15,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # 只发布 site/ 目录：仓库里的 md / 图片不进线上站点
-      # site/_worker.js 启用 Pages 高级模式，未知路径返回 404 而不是 1.79 MB 的 index.html
+      # 把 worker 里的 __VERSION__ 换成本次 commit SHA：
+      # 每次部署 ETag 自动变化，浏览器不会拿到过期缓存
+      - name: Stamp worker version
+        run: sed -i "s/__VERSION__/${GITHUB_SHA::12}/g" site/_worker.js && grep -n "const VERSION" site/_worker.js
+
+      # 只发布 site/：仓库里的 md / 图片不进线上站点
       - name: Deploy
         uses: cloudflare/wrangler-action@v3
         with:

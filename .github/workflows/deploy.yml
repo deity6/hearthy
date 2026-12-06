@@ -15,12 +15,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # 把 worker 里的 __VERSION__ 换成本次 commit SHA：
-      # 每次部署 ETag 自动变化，浏览器不会拿到过期缓存
-      - name: Stamp worker version
-        run: sed -i "s/__VERSION__/${GITHUB_SHA::12}/g" site/_worker.js && grep -n "const VERSION" site/_worker.js
-
       # 只发布 site/：仓库里的 md / 图片不进线上站点
+      # site/_redirects 让未知路径 404，而不是回落 1.79 MB 的 index.html
       - name: Deploy
         uses: cloudflare/wrangler-action@v3
         with:

@@ -83,7 +83,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url)
   if (url.origin !== self.location.origin) return
 
-  const isDoc = req.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html'
+  // 只有首页才走缓存；/zzz123 这种未知路径要保持 404（不能被 SW 兜成游戏）
+  const isDoc = url.pathname === '/' || url.pathname === '/index.html'
   if (!isDoc) {
     event.respondWith(fetch(req).catch(() => caches.match(req)))
     return

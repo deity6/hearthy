@@ -2,25 +2,65 @@
 //
 // 策略：
 //   1) 首次访问：把 index.html 存进 Cache Storage
-//   2) 之后每次打开：直接从缓存返回（0 网络、秒开），同时后台拉 /version.json
-//   3) 版本号变了 → 后台悄悄换掉缓存副本，用户下次打开就是新版
-//      （想更激进可以改成 clients.claim + postMessage 弹提示，见文件末尾注释）
+//   2) 之后每次打开：直接从缓存返回（0 网络、秒开）
+//   3) 后台拉 /version.json（CI 写入 commit SHA）；版本变了就悄悄换掉缓存副本，
+//      用户下次打开就是新版——更新由我们控制，不依赖任何 HTTP 缓存猜谜。
 //
-// 版本来源：CI 在部署时把 git commit SHA 写进 /version.json
+// 注意：event.waitUntil 必须在事件回调里同步调用，不能塞进 respondWith 的异步链，
+//      否则会抛 InvalidStateError，后台更新静默失效（第一版就踩了这个坑）。
 
 const CACHE = 'lanternfall-cache'
 const KEY_HTML = '/__cached_html'
 const KEY_VER = '/__cached_version'
-const VERSION_URL = '/version.json?ts=' // 加 ts 绕开任何中间缓存
+const VERSION_URL = '/version.json'
+
+async function readRemoteVersion() {
+  try {
+    const r = await fetch(`${VERSION_URL}?ts=${Date.now()}`, { cache: 'no-store' })
+    if (!r.ok) return null
+    const j = await r.json()
+    return j && j.v ? String(j.v) : null
+  } catch {
+    return null
+  }
+}
+
+async function readLocalVersion(cache) {
+  const r = await cache.match(KEY_VER)
+  if (!r) return null
+  try {
+    const j = await r.json()
+    return j && j.v ? String(j.v) : null
+  } catch {
+    return null
+  }
+}
+
+async function storeVersion(cache, v) {
+  await cache.put(KEY_VER, new Response(JSON.stringify({ v }), { headers: { 'content-type': 'application/json' } }))
+}
+
+async function refreshIfStale() {
+  const cache = await caches.open(CACHE)
+  const remote = await readRemoteVersion()
+  if (!remote) return
+  const local = await readLocalVersion(cache)
+  if (local === remote) return
+  const fresh = await fetch('/', { cache: 'reload' })
+  if (!fresh || !fresh.ok) return
+  await cache.put(KEY_HTML, fresh.clone())
+  await storeVersion(cache, remote)
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
-      const cache = await caches.open(CACHE)
       try {
+        const cache = await caches.open(CACHE)
         const res = await fetch('/', { cache: 'reload' })
-        if (res.ok) await cache.put(KEY_HTML, res.clone())
-        await syncVersion(cache, res)
+        if (res && res.ok) await cache.put(KEY_HTML, res.clone())
+        const v = await readRemoteVersion()
+        if (v) await storeVersion(cache, v)
       } catch {}
       await self.skipWaiting()
     })(),
@@ -37,31 +77,6 @@ self.addEventListener('activate', (event) => {
   )
 })
 
-async function readVersion(res) {
-  try {
-    const r = await fetch(VERSION_URL + Date.now(), { cache: 'no-store' })
-    if (r.ok) return (await r.json()).v
-  } catch {}
-  return null
-}
-
-async function syncVersion(cache, htmlRes) {
-  const v = await readVersion(htmlRes)
-  if (!v) return null
-  await cache.put(KEY_VER, new Response(JSON.stringify({ v }), { headers: { 'content-type': 'application/json' } }))
-  return v
-}
-
-async function currentVersion(cache) {
-  const r = await cache.match(KEY_VER)
-  if (!r) return null
-  try {
-    return (await r.json()).v
-  } catch {
-    return null
-  }
-}
-
 self.addEventListener('fetch', (event) => {
   const req = event.request
   if (req.method !== 'GET') return
@@ -70,41 +85,21 @@ self.addEventListener('fetch', (event) => {
 
   const isDoc = req.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html'
   if (!isDoc) {
-    // 其他同源资源（favicon 等）：网络优先，失败回落缓存
     event.respondWith(fetch(req).catch(() => caches.match(req)))
     return
   }
+
+  // 同步注册后台更新（必须在这里，不能放进下面的 async 里）
+  event.waitUntil(refreshIfStale())
 
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE)
       const cached = await cache.match(KEY_HTML)
-
-      // 后台：比对版本，变了就换缓存（不影响本次返回）
-      event.waitUntil(
-        (async () => {
-          try {
-            const remote = await readVersion()
-            const local = await currentVersion(cache)
-            if (!remote) return
-            if (local === remote) return
-            const fresh = await fetch('/', { cache: 'reload' })
-            if (!fresh.ok) return
-            await cache.put(KEY_HTML, fresh.clone())
-            await cache.put(
-              KEY_VER,
-              new Response(JSON.stringify({ v: remote }), { headers: { 'content-type': 'application/json' } }),
-            )
-            // 想立刻提示用户刷新，可以打开下面这行：
-            // const cs = await self.clients.matchAll(); cs.forEach(c => c.postMessage({type:'update', v: remote}))
-          } catch {}
-        })(),
-      )
-
       if (cached) return cached
       try {
         const res = await fetch(req)
-        if (res.ok) await cache.put(KEY_HTML, res.clone())
+        if (res && res.ok) await cache.put(KEY_HTML, res.clone())
         return res
       } catch {
         return new Response('offline', { status: 503 })

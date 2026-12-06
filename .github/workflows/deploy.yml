@@ -15,6 +15,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # 缓存版本号换成 commit SHA：_headers 里的 ETag 每次部署自动变化
+      - name: Stamp cache version
+        run: sed -i "s/__VERSION__/${GITHUB_SHA::12}/g" site/_headers && grep -n "ETag" site/_headers
+
       # 只发布 site/：仓库里的 md / 图片不进线上站点
       # site/_redirects 让未知路径 404，而不是回落 1.79 MB 的 index.html
       - name: Deploy
